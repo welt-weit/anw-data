@@ -1,0 +1,15 @@
+.map {
+	height: clamp(360px, 62vh, 640px);
+}
+.embed .map {
+	height: calc(100vh - 220px);
+	min-height: 240px;
+}
+.maplibregl-popup-content {
+	background: var(--chakra-colors-bg-panel);
+	color: var(--chakra-colors-fg);
+	max-width: 280px;
+}
+.maplibregl-popup-tip {
+	display: none;
+}

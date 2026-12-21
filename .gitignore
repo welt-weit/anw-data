@@ -1,0 +1,15 @@
+.env
+.DS_Store
+__pycache__/
+.venv/
+node_modules/
+dist/
+# downloaded source files and pipeline intermediates
+projects/*/raw/
+.yarn/
+# GDACS states no reuse licence: keep its data local until that is confirmed
+projects/climate-hotspots/data/events.json
+# Green Climate Fund: non-commercial reuse only, local use until permission is given.
+projects/climate-hotspots/data/gcf.json
+# IATI licences differ by publisher.
+projects/climate-hotspots/data/iati.json

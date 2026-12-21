@@ -1,0 +1,141 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="dashboard">
+<style>
+.hs{font-family:var(--font-anthropic-sans);color:var(--color-fg);max-width:1100px;margin:0 auto}
+.hs h1{font-family:var(--font-anthropic-serif);font-weight:400;font-size:var(--cds-font-size-title);margin:0 0 6px}
+.hs h2{font-size:var(--cds-font-size-heading);font-weight:var(--cds-font-weight-medium);margin:0 0 6px}
+.hs .lede{color:var(--color-fg-muted);margin:0 0 16px}
+.hs .card{background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:var(--cds-pad-lg);margin-bottom:var(--cds-gap-lg)}
+.hs .note{color:var(--color-fg-muted);font-size:var(--cds-font-size-caption);margin:6px 0 0}
+.hs .warn{border-left:3px solid var(--color-warn);padding-left:10px}
+.hs .sl{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px 20px}
+.hs .sl label{display:block;font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.hs .sl input{width:100%}
+.hs .chart{min-height:260px;position:relative}
+.hs svg{width:100%;display:block}
+.hs svg text{fill:var(--cds-text-secondary);font-size:11px}
+.hs .tw{max-height:420px;overflow:auto}
+.hs table{border-collapse:collapse;width:100%;font-size:var(--cds-font-size-caption);font-variant-numeric:tabular-nums}
+.hs th,.hs td{text-align:right;padding:4px 8px;border-bottom:1px solid var(--color-border-line);white-space:nowrap}
+.hs th:first-child,.hs td:first-child,.hs th:nth-child(2),.hs td:nth-child(2){text-align:left}
+.hs tbody tr{cursor:pointer}.hs tbody tr:hover{background:var(--color-bg)}
+.hs th{position:sticky;top:0;background:var(--color-panel)}
+.hs .tip{position:absolute;pointer-events:none;background:var(--cds-surface-popover);border:1px solid var(--cds-border);box-shadow:var(--cds-shadow-popover);color:var(--cds-text-secondary);padding:4px 8px;border-radius:6px;font-size:12px;display:none;white-space:nowrap;z-index:5}
+.hs .row2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:var(--cds-gap-lg)}
+.hs .legend{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.hs .legend b{display:inline-block;width:10px;height:10px;border-radius:50%;margin:0 4px 0 10px;vertical-align:middle}
+.hs select{max-width:100%}
+</style>
+<div class="hs">
+<h1 id="title">Where will climate pressure outrun funding?</h1>
+<p class="lede" id="takeaway"><span data-draw="takeaway">—</span></p>
+
+<div class="card warn" id="limits">
+<h2>Read this first</h2>
+<p class="note">Prototype. Temperature trends are extrapolated to 2035 and tested on held-out years 2011-2025. They beat a long-run average in most countries. Rainfall trends did not: they have no forecasting skill, so rainfall appears only as past variability, never as a prediction. Funding coverage is humanitarian (OCHA FTS 2026 plans), a rough proxy for climate-adaptation money, and exists for only some countries. Each country is sampled at its capital on a ~50 km grid.</p>
+<div class="chart" style="min-height:0" data-source="backtest" id="bt"><table><thead><tr><th>Hold-out test (fit 1981-2010, test 2011-2025)</th><th>Trend error</th><th>Long-run mean error</th><th>Trend wins vs long-run</th><th>80% band hit rate (raw)</th></tr></thead><tbody data-draw="backtest"></tbody></table></div>
+<p class="note">The raw 80% band caught only about 70% of outcomes, so the cone shown below is widened by a factor of 1.23 (calibrated multiplier 1.60 instead of 1.30).</p>
+</div>
+
+<div class="card" id="weights">
+<h2>What counts as a hotspot? Set your weights</h2>
+<div class="sl">
+<div><label>Heat pressure by 2035 <b id="w1v">3</b><input type="range" id="w1" min="0" max="5" step="1" value="3"></label></div>
+<div><label>Rainfall variability (past) <b id="w2v">1</b><input type="range" id="w2" min="0" max="5" step="1" value="1"></label></div>
+<div><label>Exposure (population) <b id="w3v">2</b><input type="range" id="w3" min="0" max="5" step="1" value="2"></label></div>
+<div><label>Capacity gap (low income per person) <b id="w4v">2</b><input type="range" id="w4" min="0" max="5" step="1" value="2"></label></div>
+<div><label>Funding gap (where a 2026 plan exists) <b id="w5v">3</b><input type="range" id="w5" min="0" max="5" step="1" value="3"></label></div>
+<div><label>Population growth to 2035 <b id="w6v">1</b><input type="range" id="w6" min="0" max="5" step="1" value="1"></label></div>
+<div><label>Undernourishment <b id="w7v">2</b><input type="range" id="w7" min="0" max="5" step="1" value="2"></label></div>
+<div><label>Agriculture employment share <b id="w8v">1</b><input type="range" id="w8" min="0" max="5" step="1" value="1"></label></div>
+<div><label>Freshwater withdrawal stress <b id="w9v">1</b><input type="range" id="w9" min="0" max="5" step="1" value="1"></label></div>
+<div><label>People living below 5 m elevation <b id="w10v">1</b><input type="range" id="w10" min="0" max="5" step="1" value="1"></label></div>
+<div><label>Extreme poverty <b id="w11v">1</b><input type="range" id="w11" min="0" max="5" step="1" value="1"></label></div>
+<div><label>No electricity access <b id="w12v">0</b><input type="range" id="w12" min="0" max="5" step="1" value="0"></label></div>
+<div><label>No basic drinking water <b id="w13v">0</b><input type="range" id="w13" min="0" max="5" step="1" value="0"></label></div>
+<div><label>Air pollution (PM2.5) <b id="w14v">1</b><input type="range" id="w14" min="0" max="5" step="1" value="1"></label></div>
+</div>
+<p class="note">Heat pressure = projected 2035 temperature minus the 1981-2010 average, in units of the country's normal year-to-year swing. Every component is turned into a 0-1 percentile (higher = worse); a missing one is skipped and the rest re-weighted. Set a weight to 0 to leave a factor out. World Bank indicators use the latest value from 2012-2024, so coverage and age differ by country.</p>
+</div>
+
+<div class="card" id="mapcard" data-embeddable><h2>World map of pressure score</h2><div class="chart" data-source="countries shapes" data-draw="map">—</div><p class="legend"><b style="background:#fde68a"></b>lower<b style="background:#f97316"></b>mid<b style="background:#7f1d1d"></b>higher<b style="background:#d1d5db"></b>no score. Dark outline: a 2026 funding plan exists. Small islands are shown as dots. Click a country for its outlook.</p></div>
+<div class="card" id="scattercard" data-embeddable><h2>Pressure vs funding coverage</h2><div class="chart" data-source="countries" data-draw="scatter">—</div><p class="note">Only the 32 countries with a single-country 2026 plan. Bubble size is population. Top-left is where pressure is high and coverage is low.</p></div>
+
+<div class="card" id="rankcard" data-embeddable><h2>Ranking (click a country for its outlook)</h2>
+<div class="tw"><table data-source="countries" data-row-key="iso"><thead><tr><th>#</th><th data-field="name">Country</th><th>Score</th><th data-field="t_slope">Warming per decade (C)</th><th data-field="emergence">Heat pressure 2035 (z)</th><th data-field="plan_cov">2026 plan funded</th><th data-field="pop">Population</th></tr></thead><tbody data-draw="rank"></tbody></table></div></div>
+
+<div class="card" id="detailcard" data-embeddable><h2 data-draw="dtitle">—</h2><div class="chart" data-source="series" data-draw="detail">—</div><p class="note" data-draw="dnote"></p></div>
+
+<details><summary>Sources and method</summary>
+<p class="note">Temperature and rainfall: NASA POWER monthly, 1981-2025, at each capital's coordinates. Population and income per person (PPP): World Bank, latest year 2019-2024. Funding: OCHA Financial Tracking Service 2026 plans, requirements vs incoming funding; regional plans excluded. Trend: least squares on annual means, 10-year projection with a prediction interval widened to match hold-out coverage. Not a forecast of rainfall, and not a measure of need for climate finance.</p></details>
+</div>
+<script>
+const NC=14,W=()=>Array.from({length:NC},(_,i)=>+document.getElementById('w'+(i+1)).value);
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+function pct(vals){const s=vals.filter(v=>v!=null&&isFinite(v)).sort(d3.ascending);return v=>v==null||!isFinite(v)?null:d3.bisectLeft(s,v)/Math.max(1,s.length-1)}
+let SEL=null;
+const lg=v=>v==null?null:Math.log(+v);
+const CF=[r=>+r.emergence,r=>+r.rain_cv,r=>lg(r.pop),r=>lg(r.gdp),r=>r.plan_cov==null?null:+r.plan_cov,r=>r.pop_growth_2035,r=>r.undernourish,r=>r.ag_empl,r=>r.water_stress,r=>r.coast5m,r=>r.poverty,r=>r.elec,r=>r.water_basic,r=>r.pm25];
+const INV=[0,0,0,1,1,0,0,0,0,0,0,1,1,0];
+function scored(){const g=dash.data('countries');if(g.status!=='ok')return null;const R=g.data;
+ const P=CF.map(f=>pct(R.map(f))),w=W();
+ return R.map(r=>{const c=CF.map((f,i)=>{const p=P[i](f(r));return p==null?null:(INV[i]?1-p:p)});
+  let s=0,ws=0;c.forEach((v,i)=>{if(v!=null&&w[i]>0){s+=v*w[i];ws+=w[i]}});
+  return Object.assign({},r,{score:ws?s/ws:null,comps:c})}).filter(r=>r.score!=null).sort((a,b)=>b.score-a.score).map((r,i)=>Object.assign(r,{rank:i+1}));}
+const col=d3.scaleLinear().domain([0,.5,1]).range(['#fde68a','#f97316','#7f1d1d']).clamp(true);
+function tipFor(box){let t=box.querySelector('.tip');if(!t){t=document.createElement('div');t.className='tip';box.appendChild(t)}return t}
+function showTip(box,ev,txt){const t=tipFor(box);t.textContent=txt;t.style.display='block';const b=box.getBoundingClientRect();let x=ev.clientX-b.left+10,y=ev.clientY-b.top+10;t.style.left=Math.min(x,b.width-t.offsetWidth-4)+'px';t.style.top=y+'px'}
+function hideTip(box){const t=box.querySelector('.tip');if(t)t.style.display='none'}
+document.querySelectorAll('input[type=range]').forEach(i=>i.addEventListener('input',()=>{document.getElementById(i.id+'v').textContent=i.value;['takeaway','map','scatter','rank','detail','dtitle','dnote'].forEach(n=>dash.draw(n))}));
+
+dash.draw('takeaway',el=>{const R=scored();if(!R){el.textContent='—';return}
+ const top=R.slice(0,5).map(r=>r.name).join(', ');const known=R.filter(r=>r.plan_cov!=null&&r.rank<=30).sort((a,b)=>a.plan_cov-b.plan_cov)[0];
+ el.textContent='With your weights the highest-pressure countries are '+top+'.'+(known?' Among the top 30, '+known.name+' has the lowest 2026 plan coverage ('+d3.format('.0%')(known.plan_cov)+').':'')+' Warming is projected to continue everywhere; this ranks where it bites hardest relative to capacity and funding.'});
+
+dash.draw('backtest',el=>{const g=dash.data('backtest');el.replaceChildren();if(g.status!=='ok')return;
+ const f=d3.format('.2f'),p=d3.format('.0%');
+ g.data.forEach(r=>{const tr=document.createElement('tr');[r.variable,f(r.mae_trend),f(r.mae_long_mean),p(r.trend_beats_long_mean),p(r.interval80_coverage)].forEach(t=>{const td=document.createElement('td');td.textContent=t;tr.appendChild(td)});el.appendChild(tr)})});
+
+dash.draw('map',el=>{const R=scored(),S=dash.data('shapes');if(!R||S.status!=='ok'){el.textContent='—';return}el.replaceChildren();
+ const W0=1000,H0=403;const svg=d3.select(el).append('svg').attr('viewBox',`0 0 ${W0} ${H0}`).attr('role','img').attr('aria-label','World map of countries colored by pressure score');
+ svg.append('rect').attr('width',W0).attr('height',H0).style('fill','var(--color-bg)');
+ const by=new Map(R.map(r=>[r.iso,r])),hit=new Set();
+ const pick=(ev,d)=>{SEL=d.iso;['detail','dtitle','dnote'].forEach(n=>dash.draw(n))};
+ svg.append('g').selectAll('path').data(S.data).join('path').attr('d',d=>d.d).each(function(d){hit.add(d.iso)})
+  .style('fill',d=>by.has(d.iso)?col(by.get(d.iso).score):'#d1d5db').style('stroke',d=>by.get(d.iso)&&by.get(d.iso).plan_cov!=null?'var(--color-fg)':'var(--color-bg)').attr('stroke-width',d=>by.get(d.iso)&&by.get(d.iso).plan_cov!=null?.9:.3)
+  .on('mousemove',(ev,d)=>{const r=by.get(d.iso);showTip(el,ev,r?`${r.name}: score ${d3.format('.2f')(r.score)}, rank ${r.rank}`:d.name+': no score')}).on('mouseleave',()=>hideTip(el))
+  .on('click',(ev,d)=>{if(by.has(d.iso))pick(ev,by.get(d.iso))});
+ const x=lon=>(lon+180)/360*W0,y=lat=>(85-lat)/145*H0;
+ svg.append('g').selectAll('circle').data(R.filter(r=>!hit.has(r.iso)&&r.lat>-60)).join('circle').attr('cx',d=>x(d.lon)).attr('cy',d=>y(d.lat)).attr('r',3).style('fill',d=>col(d.score)).style('stroke','var(--color-fg)').attr('stroke-width',.5)
+  .on('mousemove',(ev,d)=>showTip(el,ev,`${d.name}: score ${d3.format('.2f')(d.score)}, rank ${d.rank}`)).on('mouseleave',()=>hideTip(el)).on('click',pick)});
+
+dash.draw('scatter',el=>{const R=scored();if(!R){el.textContent='—';return}el.replaceChildren();
+ const D=R.filter(r=>r.plan_cov!=null&&r.pop);const w=el.clientWidth||400,h=300,m={l:44,r:10,t:10,b:36};
+ const svg=d3.select(el).append('svg').attr('viewBox',`0 0 ${w} ${h}`).attr('role','img').attr('aria-label','Pressure score against 2026 plan coverage');
+ const x=d3.scaleLinear().domain([0,Math.max(1.1,d3.max(D,d=>+d.plan_cov))]).range([m.l,w-m.r]),y=d3.scaleLinear().domain([0,1]).range([h-m.b,m.t]),rr=d3.scaleSqrt().domain([0,d3.max(D,d=>+d.pop)]).range([3,20]);
+ svg.append('g').attr('transform',`translate(0,${h-m.b})`).call(d3.axisBottom(x).ticks(5).tickFormat(d3.format('.0%')));svg.append('g').attr('transform',`translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5));
+ svg.append('text').attr('x',w/2).attr('y',h-4).attr('text-anchor','middle').text('2026 plan funded (share of requirements)');svg.append('text').attr('transform',`translate(12,${h/2}) rotate(-90)`).attr('text-anchor','middle').text('Pressure score');
+ svg.selectAll('circle').data(D).join('circle').attr('cx',d=>x(+d.plan_cov)).attr('cy',d=>y(d.score)).attr('r',d=>rr(+d.pop)).style('fill',d=>col(d.score)).attr('fill-opacity',.7).style('stroke','var(--color-fg)').attr('stroke-width',.6)
+  .on('mousemove',(ev,d)=>showTip(el,ev,`${d.name}: score ${d3.format('.2f')(d.score)}, funded ${d3.format('.0%')(+d.plan_cov)}`)).on('mouseleave',()=>hideTip(el)).on('click',(ev,d)=>{SEL=d.iso;['detail','dtitle','dnote'].forEach(n=>dash.draw(n))})});
+
+dash.draw('rank',el=>{const R=scored();el.replaceChildren();if(!R)return;const f1=d3.format('.2f'),pc=d3.format('.0%'),pf=d3.format('.3s');
+ R.slice(0,60).forEach(r=>{const tr=document.createElement('tr');tr.dataset.key=r.iso;[r.rank,r.name,f1(r.score),f1(+r.t_slope),f1(+r.emergence),r.plan_cov==null?'no plan':pc(+r.plan_cov),r.pop==null?'n/a':pf(+r.pop)].forEach(t=>{const td=document.createElement('td');td.textContent=t;tr.appendChild(td)});
+  tr.addEventListener('click',()=>{SEL=r.iso;['detail','dtitle','dnote'].forEach(n=>dash.draw(n));document.getElementById('detailcard').scrollIntoView({block:'nearest'})});el.appendChild(tr)})});
+
+function cur(){const R=scored();if(!R)return null;return R.find(r=>r.iso===SEL)||R[0]}
+dash.draw('dtitle',el=>{const c=cur();el.textContent=c?'Outlook for '+c.name+' (capital point)':'—'});
+dash.draw('dnote',el=>{const c=cur();if(!c){el.textContent='';return}
+ el.textContent=`Warming ${d3.format('.2f')(+c.t_slope)} C per decade. 2035 projection ${d3.format('.1f')(+c.t_2035)} C (80% range ${d3.format('.1f')(+c.t_2035_lo)} to ${d3.format('.1f')(+c.t_2035_hi)}), against a 1981-2010 average of ${d3.format('.1f')(+c.t_base)} C. Rainfall swing between years: ${d3.format('.0%')(+c.rain_cv)} (descriptive only, no forecast). `+(c.plan_cov==null?'No single-country 2026 plan found.':`${c.plan_name}: ${d3.format('.0%')(+c.plan_cov)} funded.`)});
+dash.draw('detail',el=>{const c=cur(),g=dash.data('series');if(!c||g.status!=='ok'){el.textContent='—';return}el.replaceChildren();
+ const D=g.data.filter(r=>r.iso===c.iso).map(r=>({year:+r.year,t:+r.t,fit:+r.fit,lo:r.lo==null?null:+r.lo,hi:r.hi==null?null:+r.hi,kind:r.kind})).sort((a,b)=>a.year-b.year);
+ const w=el.clientWidth||400,h=300,m={l:44,r:10,t:10,b:28};const svg=d3.select(el).append('svg').attr('viewBox',`0 0 ${w} ${h}`).attr('role','img').attr('aria-label','Temperature history, trend and 2035 projection for '+c.name);
+ const x=d3.scaleLinear().domain([1981,2035]).range([m.l,w-m.r]),P=D.filter(d=>d.kind==='proj'),O=D.filter(d=>d.kind==='obs');
+ const y=d3.scaleLinear().domain([d3.min(D,d=>d.lo??d.t)-.2,d3.max(D,d=>d.hi??d.t)+.2]).range([h-m.b,m.t]);
+ svg.append('g').attr('transform',`translate(0,${h-m.b})`).call(d3.axisBottom(x).ticks(6).tickFormat(d3.format('d')));svg.append('g').attr('transform',`translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5));
+ svg.append('path').attr('d',d3.area().x(d=>x(d.year)).y0(d=>y(d.lo)).y1(d=>y(d.hi))(P)).style('fill',dash.colors[0]).attr('fill-opacity',.18);
+ svg.append('path').attr('d',d3.line().x(d=>x(d.year)).y(d=>y(d.fit))(D)).attr('fill','none').style('stroke',dash.colors[0]).attr('stroke-width',1.5).attr('stroke-dasharray',null);
+ svg.append('path').attr('d',d3.line().x(d=>x(d.year)).y(d=>y(d.t))(O)).attr('fill','none').style('stroke','var(--cds-chart-muted)').attr('stroke-width',1);
+ svg.selectAll('circle').data(O).join('circle').attr('cx',d=>x(d.year)).attr('cy',d=>y(d.t)).attr('r',2.5).style('fill','var(--cds-chart-muted)')
+  .on('mousemove',(ev,d)=>showTip(el,ev,`${d.year}: ${d3.format('.2f')(d.t)} C`)).on('mouseleave',()=>hideTip(el));
+ svg.append('text').attr('x',x(2035)).attr('y',y(P[P.length-1].hi)-4).attr('text-anchor','end').text('2035 range (80%)')});
+</script>
