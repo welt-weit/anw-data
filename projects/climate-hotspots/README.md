@@ -110,6 +110,10 @@ us: it counts conflict and the ability to cope, we count climate and people.
   `data:update`). It needs `ant auth login` or `ANTHROPIC_API_KEY`, sends the figures as one batch,
   rewrites only countries whose figures changed, and drops any text containing a number that is not
   in them. `--dry-run` shows the request; `--limit=N` and `--only=KEN,NER` make a trial run.
+  Without credentials, `--dry-run` prints the figures per country; texts written elsewhere go in with
+  `--import=file.json` (`{"ISO": "text"}`) through the same number check. All 211 were written that way
+  on 2026-12-22. A text is tied to a hash of its figures, so a data update that changes a country's
+  figures drops its text until it is written again.
 
 ## What is in this folder
 
