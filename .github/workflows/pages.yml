@@ -1,14 +1,18 @@
 # Publishes every project that has a "publish" field in its package.json to GitHub Pages:
 #   <site>/            index of the projects
 #   <site>/<project>/  that project's dist
-# Manual on purpose: publishing makes data public, so a person presses the button after the
-# licences in the project's README are settled. It also keeps the org's Actions minutes in check.
+# Release flow: work on `development`, open a pull request into `main` (check.yml verifies it),
+# merge it, and this workflow deploys. Merging to `main` publishes.
+# The repository variable PAGES_ENABLED must be "true" before anything is deployed, so the site
+# stays off until the licences in each project's README are settled. Set it in Settings > Variables.
 # Needs Pages enabled with source "GitHub Actions" (a private repo needs a paid plan for that).
-# The custom domain is set by the repository variable PAGES_CNAME (e.g. data.actionnetwork.world).
+# The custom domain is the repository variable PAGES_CNAME (e.g. data.actionnetwork.world).
 
 name: Publish data pages
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -22,6 +26,7 @@ concurrency:
 
 jobs:
   build:
+    if: ${{ vars.PAGES_ENABLED == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

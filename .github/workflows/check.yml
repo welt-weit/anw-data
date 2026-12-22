@@ -1,0 +1,27 @@
+# Pull requests into `main` must verify (typecheck, tests, build) every published project,
+# because merging to `main` deploys. Small on purpose: the org is on a capped free Actions plan.
+
+name: Check
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: corepack enable && corepack prepare yarn@4.12.0 --activate
+      - run: yarn install --immutable
+      - name: Verify every published project
+        run: node scripts/build-site.mjs --out /tmp/site

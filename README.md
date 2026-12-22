@@ -20,7 +20,9 @@ self-contained; its results can be embedded in public pages (portal or elsewhere
 
 ## Publishing to GitHub Pages
 
-`.github/workflows/pages.yml` (run by hand from the Actions tab) publishes every project that has a
+Work on `development`, open a pull request into `main` (`check.yml` verifies every published project), and
+merge: `.github/workflows/pages.yml` then deploys. Nothing deploys until the repository variable
+`PAGES_ENABLED` is `true`, so the site stays off while licences are open. The workflow publishes every project that has a
 `publish` field in its `package.json` to `<site>/<project>/`, with an index page at `<site>/`:
 
 ```json
