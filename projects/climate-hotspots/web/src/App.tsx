@@ -7,6 +7,7 @@ import { cutExposure, fundingGaps } from './gap'
 import { channelShares, ExposedList, GapList, MoneyList, OutlookList, ranked } from './Lists'
 import { type Layer, MapPanel } from './MapPanel'
 import { DEFAULT_WEIGHTS, perHead, scoreCountries, shortName } from './score'
+import { Sources } from './Sources'
 import { Weights } from './Weights'
 import { type Outlook, PERIODS } from './worse'
 
@@ -170,8 +171,18 @@ function Method({ data }: { data: Data }) {
 							<Text>Money is what funders committed to adaptation, 2020-2024, averaged per year. Bilateral activities marked for adaptation count in full, so figures run higher than what donors report to the UN climate convention. Politics, sanctions and conflict explain much of who gets little.</Text>
 							<Text>Funding against need: for each of five measures of need (climate exposure, pressure by 2050, INFORM risk and INFORM hazard in 2050, and undernourishment) a country's adaptation money per person is set against the median of the 12 countries nearest to it in need. The median across the measures gives the figure shown; a country counts as getting less (or more) only if it gets under half (over twice) of what similar countries get on every measure. This says who is out of line with equally needy countries, not what is fair: none of the measures counts sea-level rise or cyclones, and countries that pay for their own adaptation, such as India and China, show as getting little. Money is commitments, loans included. High-income countries are left out. The aid-cut layer applies each of the five donors that made 95.7% of the fall in aid in 2025 (United States, Germany, France, United Kingdom, Japan; OECD preliminary data, April 2026) to the share of a country's adaptation money it gives: an illustration of exposure, not a forecast.</Text>
 							<Text>Where it gets worse: the mean of five pressures on fixed scales, so the map changes with the period. Added days of dangerous heat (days over 35°C, or with a heat index over 35°C where that rises more; 60 counts as full), longer dry spells (20 days), heavier five-day downpours (30%), water stress (5 of 5) and population growth (doubling). A fall counts as nothing. The weights and scales are a choice. Climate figures are the median of the CMIP6 models (SSP2-4.5, or SSP5-8.5 for high emissions) over the years around the date, water stress is WRI Aqueduct 4.0, and population projections end in 2050. Floods from rivers and the sea, crop yields, conflict and incomes are not in it. Next to it stands INFORM Climate Change (European Commission, CC BY 4.0), which does count conflict and the ability to cope. The list also shows VIEWS forecasts of armed violence for the next year (Uppsala University and PRIO, CC BY-SA 4.0): the chance of at least 25 battle deaths in a month. Against INFORM, for 2050 the two orders agree only weakly, so the list marks the countries both put in their top 10. A national average hides differences inside a country.</Text>
-							<Text textStyle="xs" color="fg.muted">Sources: ERA5 country averages 1981-2025 via the World Bank Climate Change Knowledge Portal (CC BY 4.0), World Bank (CC BY 4.0), Our World in Data CO₂ (CC BY 4.0), OCHA Financial Tracking Service (2026 plans), OECD climate-related development finance (commitments 2020-2024: bilateral marked activities counted in full, plus the climate components of development banks and other providers; trends from 2013, as reporting before that is incomplete), GDACS (disaster alerts), CMIP6 projections and World Bank population projections to 2050 (CC BY 4.0), WRI Aqueduct 4.0 (water, drought and flood risk, CC BY 4.0), UNHCR Refugee Data Finder (displacement, CC BY 4.0), Natural Earth. Base map © OpenStreetMap contributors, served by OpenFreeMap.</Text>
 						</Stack>
+					</Accordion.ItemBody>
+				</Accordion.ItemContent>
+			</Accordion.Item>
+			<Accordion.Item value="sources">
+				<Accordion.ItemTrigger>
+					<Heading size="sm" flex="1">Sources and licences</Heading>
+					<Accordion.ItemIndicator />
+				</Accordion.ItemTrigger>
+				<Accordion.ItemContent>
+					<Accordion.ItemBody>
+						<Sources has={{ events: data.events.length > 0, gcf: data.gcf.size > 0, recent: data.recent.size > 0 }} />
 					</Accordion.ItemBody>
 				</Accordion.ItemContent>
 			</Accordion.Item>

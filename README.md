@@ -17,3 +17,25 @@ self-contained; its results can be embedded in public pages (portal or elsewhere
 | Project | What it shows | State |
 |---|---|---|
 | [climate-hotspots](projects/climate-hotspots/) | Climate pressure and funding gaps per country | Prototype, partly recovered |
+
+## Publishing to GitHub Pages
+
+`.github/workflows/pages.yml` (run by hand from the Actions tab) publishes every project that has a
+`publish` field in its `package.json` to `<site>/<project>/`, with an index page at `<site>/`:
+
+```json
+"publish": { "title": "Shown on the index", "description": "One sentence." }
+```
+
+A project qualifies when:
+
+- `yarn verify` (typecheck, tests, build) passes and the build writes `dist/index.html`;
+- the build uses relative paths (Vite: `base: './'`), because it is served from a subfolder;
+- the data it ships is only data whose licence is settled in its README (anything still gitignored is
+  not in the checkout, so it is not published), and the page itself lists sources and licences;
+- the folder name is lower-case letters, digits and dashes: it becomes the URL.
+
+Run it locally with `node scripts/build-site.mjs --build-only` (then open `_site/index.html` over a
+local server). Set the repository variable `PAGES_CNAME` (for example `data.actionnetwork.world`) and
+point a DNS `CNAME` record at `welt-weit.github.io`. GitHub Pages from a private repository needs a
+paid plan.

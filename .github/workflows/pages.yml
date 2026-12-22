@@ -1,0 +1,50 @@
+# Publishes every project that has a "publish" field in its package.json to GitHub Pages:
+#   <site>/            index of the projects
+#   <site>/<project>/  that project's dist
+# Manual on purpose: publishing makes data public, so a person presses the button after the
+# licences in the project's README are settled. It also keeps the org's Actions minutes in check.
+# Needs Pages enabled with source "GitHub Actions" (a private repo needs a paid plan for that).
+# The custom domain is set by the repository variable PAGES_CNAME (e.g. data.actionnetwork.world).
+
+name: Publish data pages
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: corepack enable && corepack prepare yarn@4.12.0 --activate
+      - run: yarn install --immutable
+      - name: Verify and build every published project
+        run: node scripts/build-site.mjs
+        env:
+          PAGES_CNAME: ${{ vars.PAGES_CNAME }}
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -13,3 +13,4 @@ projects/climate-hotspots/data/events.json
 projects/climate-hotspots/data/gcf.json
 # IATI licences differ by publisher.
 projects/climate-hotspots/data/iati.json
+_site/

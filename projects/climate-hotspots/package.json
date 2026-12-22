@@ -1,6 +1,7 @@
 {
 	"name": "climate-hotspots",
 	"private": true,
+	"publish": { "title": "Climate hotspots and funding gaps", "description": "Where climate pressure grows, and where adaptation money falls short of or exceeds that of countries with similar need." },
 	"scripts": {
 		"dev": "vite",
 		"build": "vite build",
