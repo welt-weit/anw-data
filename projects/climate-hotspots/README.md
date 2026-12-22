@@ -60,10 +60,14 @@ peers, and countries that fund their own adaptation (India, China) show as below
 A first version split the total in proportion to population times need; it made island states look
 700 times over and ranked China and India as the biggest gaps, so it was dropped.
 
-Peer-group size: with 8, 12 or 20 peers, 18 countries are "less" and 10 are "more" every time (of
-20 / 12 / 21 and 12 / 12 / 13 per run), so the verdict does not hang on the choice of 12.
+Peer-group size: counting all non-high-income countries, 18 are "less" and 10 are "more" with 8, 12
+and 20 peers alike (20 / 20 / 21 and 12 / 12 / 13 in each run), so the verdict does not hang on the choice
+of 12. The page lists only low and lower-middle income countries, so its counts are smaller.
 
-**Aid cuts.** The "Exposure to the 2025 aid cuts" layer and the list column take the share of a
+**Likely.** A country where all but one of at least four measures say under half (or over twice),
+and the median agrees, is listed after the sure ones as "likely". The headline count stays strict.
+
+**Aid cuts.** The "If the big donors cut as in 2025" layer and the list column take the share of a
 country's adaptation money that comes from the United States, Germany, France, the United Kingdom and
 Japan, and apply each donor's 2025 fall in total aid (OECD preliminary data, April 2026: United
 States -56.9 %, Germany -17.4 %, France -11 %, United Kingdom -11 %, Japan -6 %; these five made
@@ -88,7 +92,9 @@ us: it counts conflict and the ability to cope, we count climate and people.
 
 ## Forecasts and AI
 
-- **Funders that may arrive** (`pipeline/predict_funders.py` builds 18 signals per funder and
+- **Funders that may arrive. Not shown on the page since 2026-12-22**, because the IATI check
+  below does not confirm it beats the simple region-share rule; the pipeline and
+  `data/predictions.json` stay so it can be tested again once the OECD publishes 2025. (`pipeline/predict_funders.py` builds 18 signals per funder and
   country, `pipeline/funder_model.ts` trains): which funders with no adaptation money in a country
   in 2020-2024 commit at least US$ 1 million in 2025-2027. A logistic regression and boosted trees,
   averaged. Signals and model were chosen on 2019-2021, then tested once on 2022-2024: AUC 0.87

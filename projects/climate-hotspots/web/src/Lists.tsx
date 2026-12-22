@@ -4,7 +4,6 @@ import { type Exposed, meanEnding, moneyBand } from './exposed'
 import type { Layer } from './MapPanel'
 import type { Funder } from './merge'
 import { Panel } from './Panel'
-import { likely, odds, type Predictions } from './predictions'
 import { perHead, type Scored, usdShort } from './score'
 import { type Gap, times } from './gap'
 import { bothTop, chanceText, topShare, growth, informRisk, moreDryDays, moreHotDays, moreHumidDays, moreRain, type Outlook, projected, worsening } from './worse'
@@ -49,11 +48,7 @@ interface ListProps {
 
 const funderOf = (funders: Map<string, Funder>, iso: string) => <Text minW="32" whiteSpace="normal">{funders.get(iso)?.providers[0]?.[0] ?? 'none'}</Text>
 
-export function ExposedList({ exposed, history, predictions, actions, ...list }: ListProps & { exposed: Exposed; history: Map<string, number[]>; predictions: Predictions; actions: ReactNode }) {
-	const arriving = (c: Scored) => {
-		const first = likely(predictions.byIso.get(c.iso))[0]
-		return <Text minW="32" whiteSpace="normal">{first ? `${first.name} (${odds(first.p, predictions.test)})` : 'none stands out'}</Text>
-	}
+export function ExposedList({ exposed, history, actions, ...list }: ListProps & { exposed: Exposed; history: Map<string, number[]>; actions: ReactNode }) {
 	const change = (c: Scored) => {
 		const then = meanEnding(history.get(c.iso), 2015)
 		const now = meanEnding(history.get(c.iso), 2024)
@@ -72,8 +67,7 @@ export function ExposedList({ exposed, history, predictions, actions, ...list }:
 					{ label: 'Per person a year', numeric: true, cell: (c) => <Text color={moneyBand(c.adapt_pc!, exposed.median).color} _dark={{ filter: 'brightness(1.6)' }} fontWeight="bold">{perHead(c.adapt_pc!)}</Text> },
 					{ label: 'Total a year', numeric: true, cell: (c) => usdShort(c.adapt_fin!) },
 					{ label: '2013-15 → 2022-24', numeric: true, cell: change },
-					{ label: 'Rank', numeric: true, cell: (c) => c.rank },
-					{ label: 'May arrive, 2025-2027', cell: arriving }
+					{ label: 'Rank', numeric: true, cell: (c) => c.rank }
 				]}
 			/>
 		</Panel>
@@ -200,31 +194,14 @@ export function OutlookList({ scored, layer, outlook, ...list }: ListProps & { s
 	)
 }
 
-export function ArrivalList({ scored, predictions, ...list }: ListProps & { scored: Scored[]; predictions: Predictions }) {
-	const top = (c: Scored) => predictions.byIso.get(c.iso)?.[0]
-	const rows = scored
-		.filter((c) => (c.pop ?? 0) >= 1e6 && likely(predictions.byIso.get(c.iso)).length > 0)
-		.sort((a, b) => top(b)!.p - top(a)!.p)
-		.slice(0, 30)
-	return (
-		<Panel title="Top 30 by the odds of a new adaptation funder" note="Countries with at least a million people. A new funder committed no adaptation money there in 2020-2024. A lead to check, not a promise.">
-			<Countries
-				{...list}
-				rows={rows}
-				columns={[
-					{ label: 'Most likely funder', cell: (c) => top(c)!.name },
-					{ label: 'Odds', numeric: true, cell: (c) => odds(top(c)!.p, predictions.test) },
-					{ label: 'Adaptation money per person', numeric: true, cell: (c) => (c.adapt_pc == null ? 'n/a' : perHead(c.adapt_pc)) }
-				]}
-			/>
-		</Panel>
-	)
-}
-
 export function GapList({ scored, gaps, cuts, ...list }: ListProps & { scored: Scored[]; gaps: Map<string, Gap>; cuts: Map<string, { share: number; fall: number }> }) {
 	const poor = scored.filter((c) => (c.income === 'LIC' || c.income === 'LMC') && gaps.has(c.iso))
-	const section = (verdict: 'less' | 'more') => poor.filter((c) => gaps.get(c.iso)!.verdict === verdict).sort((a, b) => (verdict === 'less' ? 1 : -1) * (gaps.get(b.iso)!.short - gaps.get(a.iso)!.short)).slice(0, 15)
+	const sure = (verdict: 'less' | 'more') => poor.filter((c) => gaps.get(c.iso)!.verdict === verdict)
+	const likely = (verdict: 'less' | 'more') => poor.filter((c) => gaps.get(c.iso)!.verdict === (verdict === 'less' ? 'likelyLess' : 'likelyMore'))
+	const byShort = (verdict: 'less' | 'more') => (a: Scored, b: Scored) => (verdict === 'less' ? 1 : -1) * (gaps.get(b.iso)!.short - gaps.get(a.iso)!.short)
+	const section = (verdict: 'less' | 'more') => [...sure(verdict).sort(byShort(verdict)), ...likely(verdict).sort(byShort(verdict))].slice(0, 20)
 	const columns = (sign: 1 | -1): Column[] => [
+		{ label: sign === 1 ? 'Measures under half' : 'Measures over twice', numeric: true, cell: (c) => `${sign === 1 ? gaps.get(c.iso)!.under : gaps.get(c.iso)!.over} of ${gaps.get(c.iso)!.n}` },
 		{ label: 'Per person a year', numeric: true, cell: (c) => perHead(gaps.get(c.iso)!.perHead) },
 		{ label: 'Similar need gets', numeric: true, cell: (c) => perHead(gaps.get(c.iso)!.peers) },
 		{ label: 'Against', numeric: true, cell: (c) => times(gaps.get(c.iso)!.ratio) },
@@ -235,10 +212,10 @@ export function GapList({ scored, gaps, cuts, ...list }: ListProps & { scored: S
 	const more = section('more')
 	return (
 		<>
-			<Panel title={`Less than countries of similar need (${less.length})`} note="Low and lower-middle income countries whose money per person is under half of what the 12 countries nearest in need get, on every measure of need. Short: the difference, times the population. The map also shows upper-middle income countries. Adaptation commitments 2020-2024, loans included. If the big donors cut: the fall in adaptation money if the United States, Germany, France, the United Kingdom and Japan each cut as much as their total aid fell in 2025.">
+			<Panel title={`Less than countries of similar need (${sure('less').length}${likely('less').length ? `, and ${likely('less').length} likely` : ''})`} note="Low and lower-middle income countries whose money per person is under half of what the 12 countries nearest in need get, on every measure of need, listed first, then the likely ones where all but one of at least four measures agree. Short: the difference, times the population. The map also shows upper-middle income countries. Adaptation commitments 2020-2024, loans included. If the big donors cut: the fall in adaptation money if the United States, Germany, France, the United Kingdom and Japan each cut as much as their total aid fell in 2025.">
 				<Countries {...list} rows={less} columns={columns(1)} />
 			</Panel>
-			<Panel title={`More than countries of similar need (${more.length})`} note="The same, the other way: over twice as much on every measure. Small island states are exposed to sea-level rise and cyclones, which none of the measures counts, so a high figure there is not necessarily too much.">
+			<Panel title={`More than countries of similar need (${sure('more').length}${likely('more').length ? `, and ${likely('more').length} likely` : ''})`} note="The same, the other way: over twice as much on every measure. Small island states are exposed to sea-level rise and cyclones, which none of the measures counts, so a high figure there is not necessarily too much.">
 				<Countries {...list} rows={more} columns={columns(-1)} />
 			</Panel>
 		</>

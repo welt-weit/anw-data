@@ -45,3 +45,15 @@ describe('cutExposure', () => {
 		expect(cutExposure(undefined)).toBeNull()
 	})
 })
+
+describe('likely verdicts', () => {
+	it('names a country likely when all but one of the measures agree', () => {
+		// The twelve countries nearest on hazard also get little, so that one measure does not agree.
+		const peers = Array.from({ length: 30 }, (_, k) => country(`P${k}`, { score: 0.3 + k * 0.01, inform_2050: 3 + k * 0.1, hazard_2050: 3 + k * 0.1, undernourish: 5 + k, adapt_fin: k >= 18 ? 1 : 10 }))
+		const odd = country('ODD', { score: 0.45, inform_2050: 4.5, hazard_2050: 9.9, undernourish: 20, adapt_fin: 1 })
+		const g = fundingGaps([...peers, odd], { period: 2050, high: false }).get('ODD')!
+		expect(g.n).toBe(4)
+		expect(g.under).toBe(3)
+		expect(g.verdict).toBe('likelyLess')
+	})
+})

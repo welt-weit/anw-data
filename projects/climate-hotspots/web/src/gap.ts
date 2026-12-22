@@ -28,8 +28,12 @@ export interface Gap {
 	perHead: number
 	peers: number
 	by: Partial<Record<MeasureKey, Share>>
-	/** Under half of what similar countries get on every measure, or over twice it on every measure. */
-	verdict: 'less' | 'more' | 'mixed'
+	/** Under half of what similar countries get on every measure, or over twice it on every measure; "likely" when all but one of at least four measures agree. */
+	verdict: 'less' | 'more' | 'likelyLess' | 'likelyMore' | 'mixed'
+	/** How many measures were compared, and how many of them say under half and over twice. */
+	n: number
+	under: number
+	over: number
 }
 
 const PEERS = 12
@@ -73,6 +77,9 @@ export function fundingGaps(scored: Scored[], outlook: Outlook, peerCount = PEER
 		const found = Object.values(shares)
 		if (found.length < 3) continue
 		const ratios = found.map((s) => s.ratio)
+		const under = ratios.filter((r) => r < 0.5).length
+		const over = ratios.filter((r) => r > 2).length
+		const lean = ratios.length >= 4
 		const c = group.find((g) => g.iso === iso)!
 		out.set(iso, {
 			iso,
@@ -81,7 +88,10 @@ export function fundingGaps(scored: Scored[], outlook: Outlook, peerCount = PEER
 			short: median(found.map((s) => s.short)),
 			perHead: (c.adapt_fin! * 1e6) / c.pop!,
 			peers: median(peers.get(iso)!),
-			verdict: ratios.every((r) => r < 0.5) ? 'less' : ratios.every((r) => r > 2) ? 'more' : 'mixed'
+			n: ratios.length,
+			under,
+			over,
+			verdict: under === ratios.length ? 'less' : over === ratios.length ? 'more' : lean && under === ratios.length - 1 && median(ratios) < 0.5 ? 'likelyLess' : lean && over === ratios.length - 1 && median(ratios) > 2 ? 'likelyMore' : 'mixed'
 		})
 	}
 	return out

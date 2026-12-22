@@ -6,7 +6,6 @@ import { type ClimateEvent, EVENT_TYPES } from './data'
 import { type Exposed, MONEY_BANDS, moneyBand } from './exposed'
 import { MapView, type Place } from './MapView'
 import { Panel } from './Panel'
-import { ARRIVAL_BANDS, arrivalBand, odds, type Predictions } from './predictions'
 import { perHead, type Scored, scoreColor } from './score'
 import { GAP_CLASSES, type Gap, gapClass, type MeasureKey, times } from './gap'
 import { growth, moreDryDays, moreHotDays, moreHumidDays, moreRain, type Outlook, PERIODS, projected, worsening } from './worse'
@@ -15,7 +14,7 @@ const NO_DATA = '#d4d4d8'
 
 const above = (value: number, from: number, to: number) => Math.min(1, Math.max(0, (value - from) / (to - from)))
 
-export type Layer = 'exposed' | 'exposure' | 'drought' | 'flood' | 'water' | 'local' | 'government' | 'gap' | 'gapExposure' | 'gapPressure' | 'gapInform' | 'gapCuts' | 'worse' | 'hotter' | 'humid' | 'drier' | 'downpours' | 'water2050' | 'people' | 'arrival'
+export type Layer = 'exposed' | 'exposure' | 'drought' | 'flood' | 'water' | 'local' | 'government' | 'gap' | 'gapExposure' | 'gapPressure' | 'gapInform' | 'gapCuts' | 'worse' | 'hotter' | 'humid' | 'drier' | 'downpours' | 'water2050' | 'people'
 
 export const LAYERS: Record<Layer, { label: string; title: string }> = {
 	exposed: { label: 'Money per person, exposed countries', title: 'The most exposed poorer countries, by the money they get' },
@@ -29,15 +28,14 @@ export const LAYERS: Record<Layer, { label: string; title: string }> = {
 	gapExposure: { label: 'Against climate exposure', title: 'Funding against countries with a similar climate exposure' },
 	gapPressure: { label: 'Against pressure by 2050', title: 'Funding against countries with a similar pressure by 2050' },
 	gapInform: { label: 'Against INFORM risk 2050', title: 'Funding against countries with a similar INFORM risk' },
-	gapCuts: { label: 'Exposure to the 2025 aid cuts', title: 'How much adaptation money comes from donors whose aid fell most in 2025' },
+	gapCuts: { label: 'If the big donors cut as in 2025', title: 'The fall in adaptation money if the five donors that cut aid most in 2025 cut adaptation as much as their total aid (an illustration, not a forecast)' },
 	worse: { label: 'All pressures together', title: 'Where the pressure is greatest' },
 	hotter: { label: 'More days over 35°C', title: 'Where hot days increase most' },
 	humid: { label: 'More humid-heat days', title: 'Where heat with humidity increases most' },
 	drier: { label: 'Longer dry spells', title: 'Where the longest dry spell grows' },
 	downpours: { label: 'Heavier downpours', title: 'Where the heaviest five days of rain grow' },
 	water2050: { label: 'Water stress', title: 'Where water will be scarcest' },
-	people: { label: 'Population growth', title: 'Where the most people are added' },
-	arrival: { label: 'New adaptation funders, 2025-2027', title: 'Where a new adaptation funder is most likely to arrive' }
+	people: { label: 'Population growth', title: 'Where the most people are added' }
 }
 
 /** The layers that follow the period slider. */
@@ -57,7 +55,6 @@ interface Props {
 	exposed: Exposed
 	channels: Map<string, Record<string, number>>
 	events: ClimateEvent[]
-	predictions: Predictions
 	gaps: Map<string, Gap>
 	cuts: Map<string, { share: number; fall: number }>
 	dark: boolean
@@ -86,7 +83,7 @@ function Swatch({ color, label }: { color: string; label: string }) {
 	)
 }
 
-export function MapPanel({ layers, layer, onLayer, outlines, scored, exposed, channels, events, predictions, gaps, cuts, dark, selected, outlook, onOutlook, onSelect }: Props) {
+export function MapPanel({ layers, layer, onLayer, outlines, scored, exposed, channels, events, gaps, cuts, dark, selected, outlook, onOutlook, onSelect }: Props) {
 	const [hotspots, setHotspots] = useState(true)
 	const [showEvents, setShowEvents] = useState(false)
 	const [playing, setPlaying] = useState(false)
@@ -170,17 +167,12 @@ export function MapPanel({ layers, layer, onLayer, outlines, scored, exposed, ch
 						const up = growth(c, outlook)
 						return plain(up, `population ${(up ?? 0) >= 0 ? '+' : ''}${Math.round((up ?? 0) * 100)}% by ${Math.min(outlook.period, 2050)}`)
 					}
-					case 'arrival': {
-						const top = predictions.byIso.get(c.iso)?.[0]
-						if (!top) return { color: NO_DATA, heat: 0, tip: 'no forecast' }
-						return { color: scoreColor(arrivalBand(top.p).color), heat: above(top.p, 0.25, 0.75), tip: `most likely ${top.name}, ${odds(top.p, predictions.test)}` }
-					}
 				}
 			}
 			const { color, heat, tip } = look()
 			return { iso: c.iso, lon: c.lon, lat: c.lat, color, heat, tip: `${c.name}: ${tip}` }
 		})
-	}, [scored, exposed, channels, predictions, gaps, cuts, layer, outlook])
+	}, [scored, exposed, channels, gaps, cuts, layer, outlook])
 
 	const recent = useMemo(() => {
 		const from = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10)
@@ -214,12 +206,6 @@ export function MapPanel({ layers, layer, onLayer, outlines, scored, exposed, ch
 					</>
 				) : layer === 'exposed' ? (
 					[...MONEY_BANDS, { color: NO_DATA, label: 'not in the group' }].map((band) => <Swatch key={band.label} color={band.color} label={band.label} />)
-				) : layer === 'arrival' ? (
-					<>
-						<Text>Odds for the most likely funder:</Text>
-						{ARRIVAL_BANDS.map((band) => <Swatch key={band.p} color={scoreColor(band.color)} label={odds(band.p, predictions.test)} />)}
-						<Swatch color={NO_DATA} label="no forecast" />
-					</>
 				) : (
 					<HStack gap="2">
 						<Text>lower</Text>

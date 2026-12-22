@@ -1,7 +1,6 @@
 import type { FeatureCollection } from 'geojson'
 import { useEffect, useState } from 'react'
 import { type Funder, mergeCountries, type Sources } from './merge'
-import type { Predicted, Predictions, PredictionTest } from './predictions'
 import type { Country } from './score'
 
 /** Annual warming against 1995-2014 from CMIP6, 2015 to 2100, in the middle and the high scenario. */
@@ -68,7 +67,6 @@ export interface Recent {
 export interface Data {
 	/** Empty when iati.json is absent: local use until the publishers' licences are checked. */
 	recent: Map<string, Recent>
-	predictions: Predictions
 	briefings: Map<string, string>
 	funders: Map<string, Funder>
 	/** Empty when gcf.json is absent: local use until GCF permits more. */
@@ -114,10 +112,9 @@ export function useData() {
 			rows<NonNullable<Sources['inform']>[number]>('inform.json'),
 			rows<NonNullable<Sources['conflict']>[number]>('conflict.json'),
 			optional<GcfCountry>('gcf.json'),
-			optional<Recent>('iati.json'),
-			load<{ rows: { iso: string; funders: Predicted[] }[]; meta: { test: PredictionTest }[] }>('predictions.json')
+			optional<Recent>('iati.json')
 		])
-			.then(([countries, series, warming, outlines, context, events, finance, temperature, water, displacement, briefings, financeHistory, outlook, funders, inform, conflict, gcf, recent, predicted]) => {
+			.then(([countries, series, warming, outlines, context, events, finance, temperature, water, displacement, briefings, financeHistory, outlook, funders, inform, conflict, gcf, recent]) => {
 				const points = new Map<string, SeriesPoint[]>()
 				for (const p of series) {
 					const list = points.get(p.iso)
@@ -126,7 +123,6 @@ export function useData() {
 				}
 				setData({
 					recent: new Map(recent.map((r) => [r.iso, r])),
-					predictions: { byIso: new Map(predicted.rows.map((r) => [r.iso, r.funders])), test: predicted.meta[0]!.test },
 					countries: mergeCountries({ countries, context, events, finance, temperature, water, displacement, outlook, funders, inform, conflict }),
 					funders: new Map(funders.map((f) => [f.iso, f])),
 					gcf: new Map(gcf.map((g) => [g.iso, g])),

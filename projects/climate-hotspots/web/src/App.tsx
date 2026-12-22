@@ -4,7 +4,7 @@ import { CountryPanel } from './CountryPanel'
 import { type Data, percent, useDarkMode, useData } from './data'
 import { exposedAndUnderfunded } from './exposed'
 import { cutExposure, fundingGaps } from './gap'
-import { ArrivalList, channelShares, ExposedList, GapList, MoneyList, OutlookList, ranked } from './Lists'
+import { channelShares, ExposedList, GapList, MoneyList, OutlookList, ranked } from './Lists'
 import { type Layer, MapPanel } from './MapPanel'
 import { DEFAULT_WEIGHTS, perHead, scoreCountries, shortName } from './score'
 import { Weights } from './Weights'
@@ -19,7 +19,7 @@ const QUESTIONS = {
 	gap: { label: 'Where are the gaps?', layers: ['gap', 'gapExposure', 'gapPressure', 'gapInform', 'gapCuts'], card: 'money' },
 	outlook: { label: 'Where does it get worse?', layers: ['worse', 'hotter', 'humid', 'drier', 'downpours', 'water2050', 'people'], card: 'overview' },
 	exposed: { label: 'Who is exposed and gets little?', layers: ['exposed', 'exposure', 'drought', 'water', 'flood'], card: 'money' },
-	money: { label: 'Who receives the money?', layers: ['local', 'government', 'arrival'], card: 'funders' }
+	money: { label: 'Who receives the money?', layers: ['local', 'government'], card: 'funders' }
 } as const satisfies Record<string, { label: string; layers: readonly Layer[]; card: string }>
 type Question = keyof typeof QUESTIONS
 
@@ -78,15 +78,13 @@ function Dashboard({ data, dark }: { data: Data; dark: boolean }) {
 		setLayer(QUESTIONS[next].layers[0])
 	}
 
-	const map = <MapPanel layers={[...QUESTIONS[question].layers]} layer={layer} onLayer={setLayer} outlines={data.outlines} scored={scored} exposed={exposed} channels={channels} events={data.events} predictions={data.predictions} gaps={gaps} cuts={cuts} dark={dark} selected={selected?.iso ?? null} outlook={outlook} onOutlook={setOutlook} onSelect={setIso} />
+	const map = <MapPanel layers={[...QUESTIONS[question].layers]} layer={layer} onLayer={setLayer} outlines={data.outlines} scored={scored} exposed={exposed} channels={channels} events={data.events} gaps={gaps} cuts={cuts} dark={dark} selected={selected?.iso ?? null} outlook={outlook} onOutlook={setOutlook} onSelect={setIso} />
 	const picking = { selected: selected?.iso ?? null, onSelect: setIso }
 	const list =
 		question === 'exposed' ? (
-			<ExposedList {...picking} exposed={exposed} history={history} predictions={data.predictions} actions={<Weights weights={weights} onChange={setWeights} />} />
+			<ExposedList {...picking} exposed={exposed} history={history} actions={<Weights weights={weights} onChange={setWeights} />} />
 		) : question === 'gap' ? (
 			<GapList {...picking} scored={scored} gaps={gaps} cuts={cuts} />
-		) : question === 'money' && layer === 'arrival' ? (
-			<ArrivalList {...picking} scored={scored} predictions={data.predictions} />
 		) : question === 'money' ? (
 			<MoneyList {...picking} scored={scored} funders={data.funders} />
 		) : (
@@ -145,7 +143,7 @@ function Dashboard({ data, dark }: { data: Data; dark: boolean }) {
 					</Stack>
 					{selected && (
 						<Box position={{ xl: 'sticky' }} top="4" maxH={{ xl: 'calc(100vh - 32px)' }} overflowY="auto" minW={0}>
-							<CountryPanel key={question} tab={QUESTIONS[question].card} country={selected} points={data.series.get(selected.iso) ?? []} warming={data.warming.get(selected.iso)} events={data.events} outlook={outlook} briefing={data.briefings.get(selected.iso)} history={history.get(selected.iso)} funder={data.funders.get(selected.iso)} gcf={data.gcf.get(selected.iso)} predictions={data.predictions} recent={data.recent.get(selected.iso)} gap={gaps.get(selected.iso)} cut={cuts.get(selected.iso)} />
+							<CountryPanel key={question} tab={QUESTIONS[question].card} country={selected} points={data.series.get(selected.iso) ?? []} warming={data.warming.get(selected.iso)} events={data.events} outlook={outlook} briefing={data.briefings.get(selected.iso)} history={history.get(selected.iso)} funder={data.funders.get(selected.iso)} gcf={data.gcf.get(selected.iso)} recent={data.recent.get(selected.iso)} gap={gaps.get(selected.iso)} cut={cuts.get(selected.iso)} />
 						</Box>
 					)}
 				</Grid>
@@ -170,7 +168,6 @@ function Method({ data }: { data: Data }) {
 							<Text>Exposure is climate only: warming by 2050 (the CMIP6 models' middle scenario, in units of the country's usual yearly swing in temperature), drought, water stress, river floods, rainfall variability and land below 5 m. Each becomes a 0 to 1 percentile and the score is their weighted mean; a missing one is skipped. Income, population and money are not part of it.</Text>
 							<Text>The weights are a choice. Treat the order as a place to start looking, not a verdict.</Text>
 							<Text>Money is what funders committed to adaptation, 2020-2024, averaged per year. Bilateral activities marked for adaptation count in full, so figures run higher than what donors report to the UN climate convention. Politics, sanctions and conflict explain much of who gets little.</Text>
-							<Text>Funder forecast: two models averaged (a logistic regression and boosted decision trees) on 18 signals, among them where a funder already works, whether it is expanding, which funders tend to show up together and what it does in similar countries. Trained on the years to 2021 and tested on 2022-2024 over {data.predictions.test.pairs.toLocaleString('en')} funder and country pairs, of which {data.predictions.test.arrived} happened. Ranking score {data.predictions.test.auc} against {data.predictions.test.auc_rule} for the best simple rule (0.5 is a coin toss). Of the three funders it named per country, {percent(data.predictions.test.top3)} arrived, against {percent(data.predictions.test.top3_rule)} for that rule, so it is a lead to check, not a promise. A rough early check against activities published to IATI since 2025 (29 funders, matched on words in the title) does not confirm that lead: named funders showed up in 7.3% of cases against 3.5% for any pair, while the simple rule "funds much of the region" reached 8.3%, a difference within chance.</Text>
 							<Text>Funding against need: for each of five measures of need (climate exposure, pressure by 2050, INFORM risk and INFORM hazard in 2050, and undernourishment) a country's adaptation money per person is set against the median of the 12 countries nearest to it in need. The median across the measures gives the figure shown; a country counts as getting less (or more) only if it gets under half (over twice) of what similar countries get on every measure. This says who is out of line with equally needy countries, not what is fair: none of the measures counts sea-level rise or cyclones, and countries that pay for their own adaptation, such as India and China, show as getting little. Money is commitments, loans included. High-income countries are left out. The aid-cut layer applies each of the five donors that made 95.7% of the fall in aid in 2025 (United States, Germany, France, United Kingdom, Japan; OECD preliminary data, April 2026) to the share of a country's adaptation money it gives: an illustration of exposure, not a forecast.</Text>
 							<Text>Where it gets worse: the mean of five pressures on fixed scales, so the map changes with the period. Added days of dangerous heat (days over 35°C, or with a heat index over 35°C where that rises more; 60 counts as full), longer dry spells (20 days), heavier five-day downpours (30%), water stress (5 of 5) and population growth (doubling). A fall counts as nothing. The weights and scales are a choice. Climate figures are the median of the CMIP6 models (SSP2-4.5, or SSP5-8.5 for high emissions) over the years around the date, water stress is WRI Aqueduct 4.0, and population projections end in 2050. Floods from rivers and the sea, crop yields, conflict and incomes are not in it. Next to it stands INFORM Climate Change (European Commission, CC BY 4.0), which does count conflict and the ability to cope. The list also shows VIEWS forecasts of armed violence for the next year (Uppsala University and PRIO, CC BY-SA 4.0): the chance of at least 25 battle deaths in a month. Against INFORM, for 2050 the two orders agree only weakly, so the list marks the countries both put in their top 10. A national average hides differences inside a country.</Text>
 							<Text textStyle="xs" color="fg.muted">Sources: ERA5 country averages 1981-2025 via the World Bank Climate Change Knowledge Portal (CC BY 4.0), World Bank (CC BY 4.0), Our World in Data CO₂ (CC BY 4.0), OCHA Financial Tracking Service (2026 plans), OECD climate-related development finance (commitments 2020-2024: bilateral marked activities counted in full, plus the climate components of development banks and other providers; trends from 2013, as reporting before that is incomplete), GDACS (disaster alerts), CMIP6 projections and World Bank population projections to 2050 (CC BY 4.0), WRI Aqueduct 4.0 (water, drought and flood risk, CC BY 4.0), UNHCR Refugee Data Finder (displacement, CC BY 4.0), Natural Earth. Base map © OpenStreetMap contributors, served by OpenFreeMap.</Text>

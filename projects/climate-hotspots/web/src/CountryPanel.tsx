@@ -5,7 +5,6 @@ import type { Funder } from './merge'
 import { meanEnding } from './exposed'
 import { type ClimateEvent, compact, EVENT_TYPES, type GcfCountry, type Recent, percent, type SeriesPoint, type WarmingPath } from './data'
 import { Panel } from './Panel'
-import { likely, odds, type Predictions, why } from './predictions'
 import { perHead, type Scored, usd } from './score'
 import { type Gap, MEASURES, times } from './gap'
 import { chanceText, growth, informRisk, moreRain, type Outlook, projected, worsening } from './worse'
@@ -21,7 +20,6 @@ interface Props {
 	history?: number[]
 	funder?: Funder
 	gcf?: GcfCountry
-	predictions: Predictions
 	recent?: Recent
 	gap?: Gap
 	cut?: { share: number; fall: number }
@@ -40,26 +38,6 @@ function Figure({ label, value }: { label: string; value: string }) {
 	)
 }
 
-/** The page's forecast: funders with no adaptation money here lately that may bring some. */
-function Arriving({ predictions, iso }: { predictions: Predictions; iso: string }) {
-	const funders = likely(predictions.byIso.get(iso)).slice(0, 3)
-	return (
-		<Stack gap="2" borderWidth="1px" borderRadius="lg" p="4">
-			<Text textStyle="sm" fontWeight="bold">Funders that may arrive, 2025-2027</Text>
-			{funders.length === 0 && <Text textStyle="sm" color="fg.muted">None stands out.</Text>}
-			{funders.map((f) => (
-				<HStack key={f.name} justify="space-between" align="flex-start" gap="4" textStyle="sm">
-					<Box>
-						<Text>{f.name}</Text>
-						<Text textStyle="xs" color="fg.muted">{why(f)}</Text>
-					</Box>
-					<Badge size="lg" colorPalette="brand" flexShrink={0}>{odds(f.p, predictions.test)}</Badge>
-				</HStack>
-			))}
-			<Text textStyle="xs" color="fg.muted">A forecast: at least US$ 1 million for adaptation from a funder that gave none here in 2020-2024. The odds are how often similar cases came true in 2022-2024. The OECD has not yet published 2025 or 2026.</Text>
-		</Stack>
-	)
-}
 
 const orNone = (v: number | null | undefined, format: (v: number) => string) => (v == null ? 'no data' : format(v))
 
@@ -128,7 +106,7 @@ function Ahead({ country: c, outlook }: { country: Scored; outlook: Outlook }) {
 	)
 }
 
-export function CountryPanel({ country: c, points, warming, events, briefing, history, funder, gcf, predictions, recent, outlook, gap, cut, tab }: Props) {
+export function CountryPanel({ country: c, points, warming, events, briefing, history, funder, gcf, recent, outlook, gap, cut, tab }: Props) {
 	const own = events.filter((e) => e.iso.includes(c.iso)).reverse()
 	// Development banks' reporting is only usable from 2013, so the first full average ends in 2015.
 	const money = Array.from({ length: 10 }, (_, i) => 2015 + i).flatMap((y) => {
@@ -142,13 +120,13 @@ export function CountryPanel({ country: c, points, warming, events, briefing, hi
 				<Figure label="Exposure rank" value={`${c.rank}`} />
 				<Figure label={`Days over 35°C, now to ${outlook.period}`} value={projected(c, 'hot_days', outlook) == null ? 'no data' : `${Math.round(c.hot_days_now ?? 0)} → ${Math.round(projected(c, 'hot_days', outlook)!)}`} />
 			</SimpleGrid>
+			{!briefing && <Text textStyle="xs" color="fg.muted">No written summary for this country yet.</Text>}
 			{briefing && (
 				<Box bg="brand.subtle" borderRadius="lg" p="4">
 					<Text textStyle="sm">{briefing}</Text>
 					<Text textStyle="xs" color="fg.muted" mt="2">Written by AI from the figures on this page. Check them before quoting.</Text>
 				</Box>
 			)}
-			{tab !== 'overview' && c.adapt_fin != null && <Arriving predictions={predictions} iso={c.iso} />}
 			<Tabs.Root defaultValue={tab} size="sm" lazyMount>
 				<Tabs.List>
 					<Tabs.Trigger value="money">Money</Tabs.Trigger>
@@ -170,7 +148,7 @@ export function CountryPanel({ country: c, points, warming, events, briefing, hi
 										<Text key={m.key} textStyle="xs" color="fg.muted">{`${m.label}: ${gap.by[m.key] ? `${times(gap.by[m.key]!.ratio)}` : 'no figure'}`}</Text>
 									))}
 									{cut && cut.share > 0 && <Text textStyle="xs" color="fg.muted">{`${Math.round(cut.share * 100)}% of its adaptation money comes from the five donors that cut aid most in 2025; down ${Math.round(cut.fall * 100)}% if each cut as its total aid did.`}</Text>}
-									<Text textStyle="xs" color="fg.muted">{gap.verdict === 'less' ? 'Under half on every measure.' : gap.verdict === 'more' ? 'Over twice on every measure.' : 'The measures do not all agree.'}</Text>
+									<Text textStyle="xs" color="fg.muted">{gap.verdict === 'less' ? 'Under half on every measure.' : gap.verdict === 'more' ? 'Over twice on every measure.' : gap.verdict === 'likelyLess' ? `Under half on ${gap.under} of ${gap.n} measures.` : gap.verdict === 'likelyMore' ? `Over twice on ${gap.over} of ${gap.n} measures.` : 'The measures do not all agree.'}</Text>
 								</Stack>
 							)}
 							<SimpleGrid columns={2} gap="4" mb="4">
