@@ -41,3 +41,9 @@ Run it locally with `node scripts/build-site.mjs --build-only` (then open `_site
 local server). Set the repository variable `PAGES_CNAME` (for example `data.actionnetwork.world`) and
 point a DNS `CNAME` record at `welt-weit.github.io`. GitHub Pages from a private repository needs a
 paid plan.
+
+## Licence
+
+The code is MIT licensed (see `LICENSE`). The data files under `projects/*/data/` are
+derived from third-party sources and keep those sources' licences: each project's README
+lists them, and the published pages show them under "Sources and licences".

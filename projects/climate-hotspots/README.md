@@ -154,11 +154,6 @@ Rerun order once the fetchers exist: build1, build2, wb_more, wb_more2, build_da
 
 Excluded: WorldClim (non-commercial, no redistribution), ND-GAIN (no licence stated).
 
-Licence verdicts are done for 29 of 47 unknown-licence sources. Unchecked: WaPOR, Pacific
-Environment Data Portal, NASA COOLR, CITES, GGIS, GDO, SOCAT, WOA, WOD, Movebank, NBN Atlas,
-ALA, IMOS, GLODAP, POWO, RAM Legacy, Hydroweb.next, IHP-WINS. Verdicts go into the wiki
-Licence column only on Frank's explicit go-ahead.
-
 ## Verified findings
 
 - Temperature trend extrapolation has skill (ERA5 country averages, fit 1981-2010, test
