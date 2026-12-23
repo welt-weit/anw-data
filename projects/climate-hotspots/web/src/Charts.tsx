@@ -1,6 +1,7 @@
 import { Chart, useChart } from '@chakra-ui/charts'
-import { CartesianGrid, ComposedChart, Line, Tooltip, XAxis, YAxis } from 'recharts'
+import { CartesianGrid, ComposedChart, Line, ReferenceLine, Tooltip, XAxis, YAxis } from 'recharts'
 import type { SeriesPoint, WarmingPath } from './data'
+import type { PastYear, YearStats } from './hotspots'
 
 /** Measured warming (ERA5) and the CMIP6 median for two scenarios, all against 1995-2014. */
 export function Temperature({ points, path }: { points: SeriesPoint[]; path?: WarmingPath }) {
@@ -41,6 +42,43 @@ export function CountryMoney({ years }: { years: { year: number; received: numbe
 				<YAxis width={56} domain={[0, 'auto']} axisLine={false} tickLine={false} tickFormatter={(v: number) => `$${v}m`} />
 				<Tooltip content={<Chart.Tooltip />} />
 				<Line dataKey="Received" name="Received, US$ million" stroke={chart.color('brand.solid')} strokeWidth={2.5} dot={false} isAnimationActive={false} />
+			</ComposedChart>
+		</Chart.Root>
+	)
+}
+
+/** Hotspots, and the ones getting under half the middle money, in each period; a line marks the year shown. */
+export function HotspotYears({ stats, period }: { stats: YearStats[]; period: number }) {
+	const data = stats.map((s) => ({ year: s.period, Hotspots: s.hotspots, 'Under half the middle money': s.under }))
+	const chart = useChart({ data, series: [{ name: 'Hotspots', color: 'orange.solid' }, { name: 'Under half the middle money', color: 'red.solid' }] })
+	return (
+		<Chart.Root chart={chart} h="160px" aspectRatio="auto">
+			<ComposedChart responsive data={chart.data} margin={{ top: 8, right: 8 }}>
+				<CartesianGrid vertical={false} stroke={chart.color('border.muted')} />
+				<XAxis dataKey="year" type="number" domain={[stats[0]!.period, stats.at(-1)!.period]} ticks={stats.filter((s) => s.period % 10 === 0).map((s) => s.period)} axisLine={false} tickLine={false} />
+				<YAxis width={32} domain={[0, 'auto']} allowDecimals={false} axisLine={false} tickLine={false} />
+				<Tooltip content={<Chart.Tooltip />} />
+				<ReferenceLine x={period} stroke={chart.color('fg.muted')} strokeDasharray="4 4" />
+				<Line dataKey="Hotspots" stroke={chart.color('orange.solid')} strokeWidth={2.5} dot={false} isAnimationActive={false} />
+				<Line dataKey="Under half the middle money" stroke={chart.color('red.solid')} strokeWidth={2.5} dot={false} isAnimationActive={false} />
+			</ComposedChart>
+		</Chart.Root>
+	)
+}
+
+/** How many of the most exposed countries got under half the group's middle money, each past year. */
+export function PastYears({ years, year }: { years: PastYear[]; year: number }) {
+	const data = years.map((y) => ({ year: y.year, 'Under half the middle money': y.under }))
+	const chart = useChart({ data, series: [{ name: 'Under half the middle money', color: 'red.solid' }] })
+	return (
+		<Chart.Root chart={chart} h="160px" aspectRatio="auto">
+			<ComposedChart responsive data={chart.data} margin={{ top: 8, right: 8 }}>
+				<CartesianGrid vertical={false} stroke={chart.color('border.muted')} />
+				<XAxis dataKey="year" type="number" domain={[years[0]!.year, years.at(-1)!.year]} ticks={[2015, 2020]} axisLine={false} tickLine={false} />
+				<YAxis width={32} domain={[0, 'auto']} allowDecimals={false} axisLine={false} tickLine={false} />
+				<Tooltip content={<Chart.Tooltip />} />
+				<ReferenceLine x={year} stroke={chart.color('fg.muted')} strokeDasharray="4 4" />
+				<Line dataKey="Under half the middle money" stroke={chart.color('red.solid')} strokeWidth={2.5} dot={false} isAnimationActive={false} />
 			</ComposedChart>
 		</Chart.Root>
 	)

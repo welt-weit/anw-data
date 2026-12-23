@@ -14,7 +14,7 @@ Prototype: https://claude.ai/artifact/YMed8GaMwApRVsbciM6FP2 (brief dated 2026-1
     yarn data:update    # downloads every source again and rewrites data/
 
 The page opens on where the pressure grows, then asks who is exposed and who receives the money, each with one map, one list and a country card. Link to one with
-`?tab=gap|outlook|exposed|money` (with `&year=2080`, `&high=1` and `&c=NER` for a year, high emissions and a
+`?tab=overview|gap|outlook|exposed|money` (with `&year=2080`, `&high=1` and `&c=NER` for a year, high emissions and a
 country), embed its map or list alone with `&view=map` or `&view=list`, and match
 the host page with `?theme=light` or `?theme=dark`. The map is MapLibre with OpenStreetMap vector
 tiles from OpenFreeMap (keyless, attribution on the map).
@@ -48,9 +48,30 @@ total, so climate hardly entered it.
 - **Money:** share of adaptation commitments by first recipient, plus main funders, sectors and
   funders active in the region but absent from a country.
 
+## Hotspots and gaps (the opening view)
+
+One map of where the pressure is greatest and who gets little, with a play button and a slider from 2012
+to 2080 (`?tab=overview&year=2050&bar=0.45`).
+
+**Ahead (2030 to 2080).** A hotspot is a country whose pressure (the mean of the five pressures under
+"Where does it get worse", on fixed scales) reaches the bar: 45 of 100 unless the slider on the page or
+`&bar=` moves it (30 to 70). Hotspots are coloured by the adaptation money per person they get against the
+middle of the most exposed poorer countries: under half, below, or above; high-income hotspots are shown but
+not compared. Money is held at its 2020-24 level in every year, so the animation shows pressure growing
+against money that does not. It is not a forecast of funding. Population projections end in 2050, so the
+people count after that uses the 2050 growth.
+
+**Back (2012 to 2024).** There is no pressure score for past years, so the group is the most exposed third of
+the low and lower-middle income countries (fixed by climate exposure), and each is set against the middle of
+the group in that year: the money it got (three-year mean of the OECD commitments, per person living there
+today). The glow is measured warming against 1995-2014 (ERA5). Funders reported the adaptation marker from
+2010, so earlier years would show nothing.
+
+Code: `web/src/hotspots.ts`.
+
 ## Where are the gaps
 
-The opening view. For each of five measures of need (climate exposure, pressure by 2050, INFORM
+The second view. For each of five measures of need (climate exposure, pressure by 2050, INFORM
 risk 2050, INFORM hazard 2050 and undernourishment; `web/src/gap.ts`) a country's adaptation money per person is set against the median of the
 12 countries nearest in need. A country gets "less" (or "more") only if it is under half (over twice)
 of that on every measure. It says who is out of line with equally needy countries, not what is fair.

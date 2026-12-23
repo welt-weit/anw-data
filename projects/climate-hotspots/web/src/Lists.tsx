@@ -1,6 +1,7 @@
 import { Badge, Flex, HStack, Progress, Stack, Table, Text } from '@chakra-ui/react'
 import type { ReactNode } from 'react'
 import { type Exposed, meanEnding, moneyBand } from './exposed'
+import { HOTSPOT, type PastYear, SPOTS, spot } from './hotspots'
 import type { Layer } from './MapPanel'
 import type { Funder } from './merge'
 import { Panel } from './Panel'
@@ -219,5 +220,51 @@ export function GapList({ scored, gaps, cuts, ...list }: ListProps & { scored: S
 				<Countries {...list} rows={more} columns={columns(-1)} />
 			</Panel>
 		</>
+	)
+}
+
+/** The hotspots of one year, those getting the least money first. */
+export function HotspotList({ scored, median, outlook, bar = HOTSPOT, ...list }: ListProps & { scored: Scored[]; median: number; outlook: Outlook; bar?: number }) {
+	const found = scored.flatMap((c) => {
+		const s = spot(c, outlook, median, bar)
+		return s.kind === 'calm' || s.kind === 'rich' ? [] : [{ c, ...s }]
+	})
+	const order = { under: 0, less: 1, ok: 2, nodata: 3 } as const
+	found.sort((a, b) => order[a.kind as keyof typeof order] - order[b.kind as keyof typeof order] || b.pressure! - a.pressure!)
+	const rows = found.map((f) => f.c)
+	const kinds = new Map(found.map((f) => [f.c.iso, f]))
+	return (
+		<Panel title={`${rows.length} hotspots in ${outlook.period}, least money first`} note={`Pressure of ${Math.round(bar * 100)} of 100 or more. Money per person is set against the middle one of the most exposed poorer countries (${perHead(median)} a year), held at its 2020-24 level.`}>
+			{rows.length === 0 && <Text color="fg.muted">No country reaches that pressure yet. Move the slider on.</Text>}
+			<Countries
+				{...list}
+				rows={rows}
+				columns={[
+					{ label: 'Pressure of 100', numeric: true, cell: (c) => Math.round(kinds.get(c.iso)!.pressure! * 100) },
+					{ label: 'Per person a year', numeric: true, cell: (c) => <Text color={SPOTS[kinds.get(c.iso)!.kind].color} _dark={{ filter: 'brightness(1.6)' }} fontWeight="bold">{c.adapt_pc == null ? 'n/a' : perHead(c.adapt_pc)}</Text> },
+					{ label: 'People now, millions', numeric: true, cell: (c) => (c.pop_2026 ? Math.round(c.pop_2026 / 1e6) : 'n/a') }
+				]}
+			/>
+		</Panel>
+	)
+}
+
+/** The most exposed poorer countries in a past year, least money first. */
+export function PastList({ past, ...list }: ListProps & { past: PastYear }) {
+	const order = { under: 0, less: 1, ok: 2, nodata: 3, rich: 4, calm: 5 } as const
+	const rows = [...past.rows].sort((a, b) => order[a.kind] - order[b.kind] || (a.perHead ?? 0) - (b.perHead ?? 0))
+	const by = new Map(rows.map((r) => [r.c.iso, r]))
+	return (
+		<Panel title={`${rows.length} most exposed countries in ${past.year}, least money first`} note={`The most exposed third of the low and lower-middle income countries. The middle one got ${perHead(past.median)} of adaptation money per person that year (three-year mean).`}>
+			<Countries
+				{...list}
+				rows={rows.map((r) => r.c)}
+				columns={[
+					{ label: 'Per person a year', numeric: true, cell: (c) => <Text color={SPOTS[by.get(c.iso)!.kind].color} _dark={{ filter: 'brightness(1.6)' }} fontWeight="bold">{by.get(c.iso)!.perHead == null ? 'n/a' : perHead(by.get(c.iso)!.perHead!)}</Text> },
+					{ label: 'Warming so far', numeric: true, cell: (c) => (by.get(c.iso)!.warm == null ? 'n/a' : `${by.get(c.iso)!.warm! >= 0 ? '+' : ''}${by.get(c.iso)!.warm!.toFixed(1)}°C`) },
+					{ label: 'People now, millions', numeric: true, cell: (c) => (c.pop_2026 ? Math.round(c.pop_2026 / 1e6) : 'n/a') }
+				]}
+			/>
+		</Panel>
 	)
 }

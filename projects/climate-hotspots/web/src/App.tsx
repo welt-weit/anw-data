@@ -4,12 +4,14 @@ import { CountryPanel } from './CountryPanel'
 import { type Data, percent, useDarkMode, useData } from './data'
 import { exposedAndUnderfunded } from './exposed'
 import { cutExposure, fundingGaps } from './gap'
-import { channelShares, ExposedList, GapList, MoneyList, OutlookList, ranked } from './Lists'
+import { HOTSPOT, isPast, pastYear, PAST_YEARS, WHEN, yearStats } from './hotspots'
+import { channelShares, ExposedList, GapList, HotspotList, MoneyList, OutlookList, PastList, ranked } from './Lists'
 import { type Layer, MapPanel } from './MapPanel'
+import { Figures, Timeline } from './Overview'
 import { DEFAULT_WEIGHTS, perHead, scoreCountries, shortName } from './score'
 import { Sources } from './Sources'
 import { Weights } from './Weights'
-import { type Outlook, PERIODS } from './worse'
+import { type Outlook, type Period, PERIODS } from './worse'
 
 /** `?view=map|list` renders one panel of a question alone, for iframes. */
 const params = new URLSearchParams(window.location.search)
@@ -17,6 +19,7 @@ const view = params.get('view')
 
 /** Each question has one map, one list and the country card. `?tab=` links to one. */
 const QUESTIONS = {
+	overview: { label: 'Hotspots and gaps', layers: ['both'], card: 'money' },
 	gap: { label: 'Where are the gaps?', layers: ['gap', 'gapExposure', 'gapPressure', 'gapInform', 'gapCuts'], card: 'money' },
 	outlook: { label: 'Where does it get worse?', layers: ['worse', 'hotter', 'humid', 'drier', 'downpours', 'water2050', 'people'], card: 'overview' },
 	exposed: { label: 'Who is exposed and gets little?', layers: ['exposed', 'exposure', 'drought', 'water', 'flood'], card: 'money' },
@@ -42,7 +45,7 @@ function Dashboard({ data, dark }: { data: Data; dark: boolean }) {
 	const [weights, setWeights] = useState(DEFAULT_WEIGHTS)
 	const [question, setQuestion] = useState<Question>(() => {
 		const asked = params.get('tab')
-		return asked && asked in QUESTIONS ? (asked as Question) : 'gap'
+		return asked && asked in QUESTIONS ? (asked as Question) : 'overview'
 	})
 	const [layer, setLayer] = useState<Layer>(QUESTIONS[question].layers[0])
 	const [iso, setIso] = useState<string | null>(() => params.get('c'))
@@ -50,24 +53,38 @@ function Dashboard({ data, dark }: { data: Data; dark: boolean }) {
 		period: PERIODS.find((p) => p === Number(params.get('year'))) ?? 2050,
 		high: params.get('high') === '1'
 	}))
+	// The opening view also reaches back to 2012; every other view stays at 2030 or later.
+	const [when, setWhen] = useState(() => WHEN.find((y) => y === Number(params.get('year'))) ?? 2050)
+	const [bar, setBar] = useState(() => { const asked = Number(params.get('bar')); return asked >= 0.3 && asked <= 0.7 ? Math.round(asked * 20) / 20 : HOTSPOT })
 
 	// The address carries the view, so a link or an embed opens on it.
 	useEffect(() => {
 		const url = new URL(window.location.href)
 		url.searchParams.set('tab', question)
-		url.searchParams.set('year', String(outlook.period))
+		url.searchParams.set('year', String(question === 'overview' ? when : outlook.period))
+		if (bar !== HOTSPOT) url.searchParams.set('bar', String(bar))
+		else url.searchParams.delete('bar')
 		if (outlook.high) url.searchParams.set('high', '1')
 		else url.searchParams.delete('high')
 		if (iso) url.searchParams.set('c', iso)
 		else url.searchParams.delete('c')
 		window.history.replaceState(null, '', url)
-	}, [question, outlook, iso])
+	}, [question, outlook, iso, when, bar])
+
+	useEffect(() => {
+		if (!isPast(when)) setOutlook((o) => (o.period === when ? o : { ...o, period: when as Period }))
+	}, [when])
 
 	const scored = useMemo(() => scoreCountries(data.countries, weights), [data, weights])
 	const gaps = useMemo(() => fundingGaps(scored, { period: 2050, high: false }), [scored])
 	const cuts = useMemo(() => new Map([...data.funders].flatMap(([iso, f]) => { const x = cutExposure(f); return x ? [[iso, x] as const] : [] })), [data])
 	const exposed = useMemo(() => exposedAndUnderfunded(scored), [scored])
+	const years = useMemo(() => yearStats(scored, outlook.high, exposed.median, bar), [scored, outlook.high, exposed, bar])
+	const nowStats = years.find((y) => y.period === outlook.period) ?? years[0]!
 	const history = useMemo(() => new Map(data.financeHistory.map((h) => [h.iso, h.adaptation])), [data])
+	const series = data.series
+	const back = useMemo(() => PAST_YEARS.map((y) => pastYear(exposed.rows, history, series, y)), [exposed, history, series])
+	const past = isPast(when) ? back.find((y) => y.year === when) ?? null : null
 	const channels = useMemo(() => new Map([...data.funders.values()].map((f) => [f.iso, f.channels])), [data])
 	// Open on a country where there is money to look into.
 	const growing = ranked(scored, 'worse', outlook).rows.slice(0, 10)
@@ -75,14 +92,17 @@ function Dashboard({ data, dark }: { data: Data; dark: boolean }) {
 	const selected = scored.find((c) => c.iso === iso) ?? first ?? exposed.rows[0] ?? scored[0] ?? null
 
 	const open = (next: Question) => {
+		if (next === 'overview' && !isPast(when)) setWhen(outlook.period)
 		setQuestion(next)
 		setLayer(QUESTIONS[next].layers[0])
 	}
 
-	const map = <MapPanel layers={[...QUESTIONS[question].layers]} layer={layer} onLayer={setLayer} outlines={data.outlines} scored={scored} exposed={exposed} channels={channels} events={data.events} gaps={gaps} cuts={cuts} dark={dark} selected={selected?.iso ?? null} outlook={outlook} onOutlook={setOutlook} onSelect={setIso} />
+	const map = <MapPanel layers={[...QUESTIONS[question].layers]} layer={layer} onLayer={setLayer} outlines={data.outlines} scored={scored} exposed={exposed} channels={channels} events={data.events} gaps={gaps} cuts={cuts} dark={dark} selected={selected?.iso ?? null} outlook={outlook} onOutlook={setOutlook} onSelect={setIso} bar={bar} onBar={setBar} when={when} onWhen={setWhen} past={past} />
 	const picking = { selected: selected?.iso ?? null, onSelect: setIso }
 	const list =
-		question === 'exposed' ? (
+		question === 'overview' ? (
+			(past ? <PastList {...picking} past={past} /> : <HotspotList {...picking} scored={scored} median={exposed.median} outlook={outlook} bar={bar} />)
+		) : question === 'exposed' ? (
 			<ExposedList {...picking} exposed={exposed} history={history} actions={<Weights weights={weights} onChange={setWeights} />} />
 		) : question === 'gap' ? (
 			<GapList {...picking} scored={scored} gaps={gaps} cuts={cuts} />
@@ -102,6 +122,9 @@ function Dashboard({ data, dark }: { data: Data; dark: boolean }) {
 	const gapRows = [...gaps.values()].filter((g) => ['LIC', 'LMC'].includes(scored.find((c) => c.iso === g.iso)?.income ?? ''))
 	const fewer = gapRows.filter((g) => g.verdict === 'less')
 	const answers: Record<Question, string> = {
+		overview: past
+			? `In ${past.year}, ${past.under} of the ${past.rows.length} most exposed poorer countries got under half the middle adaptation money per person (US$ ${past.median.toFixed(0)} a year). Press play to run on to 2080.`
+			: `In ${outlook.period}, ${nowStats.hotspots} countries are hotspots (pressure of ${Math.round(bar * 100)} of 100 or more). ${nowStats.under} of them get under half the middle adaptation money per person of the most exposed poorer countries, and money is held at its 2020-24 level.`,
 		gap: `Against countries of similar need, ${fewer.length} low and lower-middle income countries get less than half as much money per person, on every measure of need: together about US$ ${(fewer.reduce((sum, g) => sum + g.short, 0) / 1000).toFixed(1)} billion a year short. ${gapRows.filter((g) => g.verdict === 'more').length} get more than twice as much.`,
 		exposed: worst
 			? `Half of the ${exposed.rows.length} most exposed poorer countries get less than ${perHead(exposed.median)} of adaptation money per person a year.`
@@ -139,7 +162,9 @@ function Dashboard({ data, dark }: { data: Data; dark: boolean }) {
 
 				<Grid templateColumns={{ base: 'minmax(0, 1fr)', xl: 'minmax(0, 2fr) minmax(0, 1fr)' }} gap="4" alignItems="start">
 					<Stack gap="4" minW={0}>
+						{question === 'overview' && <Figures now={nowStats} past={past} bar={bar} />}
 						{map}
+						{question === 'overview' && <Timeline stats={years} years={back} when={when} />}
 						{list}
 					</Stack>
 					{selected && (
