@@ -65,7 +65,8 @@ people count after that uses the 2050 growth.
 the low and lower-middle income countries (fixed by climate exposure), and each is set against the middle of
 the group in that year: the money it got (three-year mean of the OECD commitments, per person living there
 today). The glow is measured warming against 1995-2014 (ERA5). Funders reported the adaptation marker from
-2010, so earlier years would show nothing.
+2010, so earlier years would show nothing, and part of the rise through the early years is better reporting
+rather than more money: compare countries within a year, not the level across years.
 
 Code: `web/src/hotspots.ts`.
 

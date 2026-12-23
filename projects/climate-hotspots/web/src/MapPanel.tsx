@@ -13,6 +13,14 @@ import { growth, moreDryDays, moreHotDays, moreHumidDays, moreRain, type Outlook
 
 const NO_DATA = '#d4d4d8'
 
+/** Not a hotspot: pale at no pressure, slate as it nears the bar, so the map moves in every year. */
+const calmColor = (t: number) => {
+	const from = [226, 232, 240]
+	const to = [100, 116, 139]
+	const k = Math.min(1, Math.max(0, t))
+	return `rgb(${from.map((v, i) => Math.round(v + (to[i]! - v) * k)).join(',')})`
+}
+
 const above = (value: number, from: number, to: number) => Math.min(1, Math.max(0, (value - from) / (to - from)))
 
 export type Layer = 'both' | 'exposed' | 'exposure' | 'drought' | 'flood' | 'water' | 'local' | 'government' | 'gap' | 'gapExposure' | 'gapPressure' | 'gapInform' | 'gapCuts' | 'worse' | 'hotter' | 'humid' | 'drier' | 'downpours' | 'water2050' | 'people'
@@ -126,7 +134,7 @@ export function MapPanel({ layers, layer, onLayer, outlines, scored, exposed, ch
 							const { kind, pressure } = spot(c, outlook, exposed.median, bar)
 							if (pressure == null) return plain(null, '')
 							const money = c.adapt_pc == null ? 'no aid figures' : `${perHead(c.adapt_pc)} of adaptation money per person a year`
-							if (kind === 'calm') return { color: SPOTS.calm.color, heat: 0, tip: `pressure ${Math.round(pressure * 100)} of 100 in ${outlook.period}, ${money}` }
+							if (kind === 'calm') return { color: calmColor(pressure / bar), heat: 0, tip: `pressure ${Math.round(pressure * 100)} of 100 in ${outlook.period}, ${money}` }
 							return { color: SPOTS[kind].color, heat: 0.25 + 0.75 * above(pressure, bar, Math.max(0.7, bar + 0.1)), tip: `hotspot in ${outlook.period}: pressure ${Math.round(pressure * 100)} of 100, ${money}` }
 						}
 						case 'exposed': {
@@ -278,7 +286,7 @@ export function MapPanel({ layers, layer, onLayer, outlines, scored, exposed, ch
 					</HStack>}
 					<Text textStyle="xs" color="fg.muted">
 						{isPast(when)
-							? 'Looking back there is no pressure score, so the group is the most exposed poorer countries. Money is what each got that year (three-year mean) per person living there today; the glow is measured warming against 1995-2014.'
+							? 'Looking back there is no pressure score, so the group is the most exposed poorer countries. Money is what each got that year (three-year mean) per person living there today; the glow is measured warming against 1995-2014. Funders only began marking adaptation money in 2010, so part of the rise in the early years is better reporting, not more money.'
 							: `A hotspot is pressure of ${Math.round(bar * 100)} of 100 or more (heat, dry spells, downpours, water stress, population growth). Money is held at its 2020-24 level in every year: this shows pressure growing against money that does not, not a forecast of funding.`}
 					</Text>
 				</Stack>

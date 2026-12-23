@@ -33,7 +33,7 @@ export const SPOTS: Record<SpotKind, { label: string; color: string }> = {
 	ok: { label: 'hotspot, above the middle', color: '#2563eb' },
 	rich: { label: 'hotspot, high income (not compared)', color: '#a1a1aa' },
 	nodata: { label: 'hotspot, no aid figures', color: '#a1a1aa' },
-	calm: { label: 'not a hotspot', color: '#e2e8f0' }
+	calm: { label: 'not a hotspot (darker nearer the bar)', color: '#94a3b8' }
 }
 /** The same colours when looking back: the group is the most exposed poorer countries, not a pressure score. */
 export const PAST_SPOTS: Record<SpotKind, string> = {
